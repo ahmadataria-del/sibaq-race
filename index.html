@@ -280,7 +280,7 @@ body.printing #app{display:none}body.printing #print{display:block;background:#f
 
 <script>
 {
-const DB=(window.RACE_DB||'https://election-7b862-default-rtdb.europe-west1.firebasedatabase.app/race'),VER='2026.12.28d';
+const DB=(window.RACE_DB||'https://election-7b862-default-rtdb.europe-west1.firebasedatabase.app/race'),VER='2026.12.28e';
 const CFG={START:'5050',HOST:'2580',EXPRESS:'7319',HINT:3,SKIP:10,FINAL:['لفينا العالم','لفينا عالم','العالم لفينا']};
 const AR='ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
 const abcHTML=()=>`<div class="abc">${[...AR].map((c,i)=>`<div><b>${c}</b><small>${i+1}</small></div>`).join('')}</div>`;
@@ -703,6 +703,14 @@ function applyTaken(d){
  paintSwatches();
 }
 function lastLog(c){const L=c&&c.log&&typeof c.log==='object'?Object.values(c.log):[];return L.sort((a,b)=>num(b.t)-num(a.t))[0]||null}
+/* استراحة: كل الأوقات المسجّلة بتتأجّل بقدّ مدة التوقف، فالوقف ما بينحسب */
+function shiftPause(d){
+ if(!(d>0))return;
+ if(S.started)S.started+=d;if(S.stepAt)S.stepAt+=d;
+ if(S.lg)Object.keys(S.lg).forEach(k=>{if(S.lg[k])S.lg[k]+=d});
+ if(S.g&&S.g.t)S.g.t+=d;if(S.lock)S.lock+=d;
+ if(S.yld&&S.yld.until)S.yld.until+=d;
+}
 function applyCtl(c){
  if(!c||typeof c!=='object')c={};
  const hp=num(c.hp),old=S.hp||0,tm=[];let ch=false,hd=false;
@@ -718,7 +726,7 @@ function applyCtl(c){
  if(S.started&&!S.finished){
   if(E&&E.m==='now'&&!S.ended){S.ended={at:Math.min(Date.now(),num(E.at)||Date.now())};S.endAfter=0;save();syncTeam(true);if(modal){modal.remove();modal=null}render();return}
   if(E&&E.m==='after'&&!S.ended&&!S.endAfter){S.endAfter=1;ch=true;tm.push('🏁 المضيف بينهي اللعبة! خلّصوا المهمة اللي إنتو فيها، وبعدها بتوقفوا.')}
-  if(!E&&(S.ended||S.endAfter)){S.ended=null;S.endAfter=0;save();syncTeam(true);toast('المضيف لغى إنهاء اللعبة. كمّلوا!');render();return}
+  if(!E&&(S.ended||S.endAfter)){if(S.ended)shiftPause(Date.now()-S.ended.at);S.ended=null;S.endAfter=0;save();syncTeam(true);toast('▶️ المضيف رجّع اللعبة! الساعة كمّلت من محل ما وقفت.');render();return}
  }
  if(tm.length)toast(tm.join('<br>'));
  if(!ch)return;
@@ -831,7 +839,7 @@ function lvNow0(t){
 const ago=ms=>{const m=Math.floor(Math.max(0,ms)/60000);return m<1?'هلّق':m<60?`قبل ${m} د`:`قبل ${Math.floor(m/60)} س`};
 function setEnd(v){
  const ids=lvTeams().filter(t=>t.k).map(t=>t.id);
- Promise.all(ids.map(id=>dbw('/ctl/'+encodeURIComponent(id),'PATCH',{end:v}).then(()=>lvSet('/ctl/'+id+'/end',v)).catch(()=>{}))).then(()=>{toast(v?(v.m==='now'?'🏁 وقّفنا اللعبة عند كل الفرق. الهواتف بتتحدّث خلال 5 ثواني.':'🏁 كل فريق رح يوقف بعد ما يخلّص المهمة اللي فيها.'):'↩️ لغينا الإنهاء. الفرق بترجع تلعب.');if(S.mode==='host')render()});
+ Promise.all(ids.map(id=>dbw('/ctl/'+encodeURIComponent(id),'PATCH',{end:v}).then(()=>lvSet('/ctl/'+id+'/end',v)).catch(()=>{}))).then(()=>{toast(v?(v.m==='now'?'🏁 وقّفنا اللعبة عند كل الفرق. الهواتف بتتحدّث خلال 5 ثواني.':'🏁 كل فريق رح يوقف بعد ما يخلّص المهمة اللي فيها.'):'▶️ رجّعنا اللعبة. كل فريق بيكمّل من محل ما وقف، والوقت الواقف ما انحسب.');if(S.mode==='host')render()});
 }
 function endGameDlg(){
  modal=document.createElement('div');modal.className='modal';
@@ -850,7 +858,7 @@ function liveHTML(){
  ${reg.length?`<p class="mats" style="margin:8px 0 0">في كمان <b>${reg.length}</b> بيسجّلوا هلّق.</p>`:''}
  ${LV.conn==='deny'?'<p class="mats" style="color:var(--r)">قاعدة البيانات (Firebase) رافضة القراءة. لازم قواعد الحماية تسمح بالقراءة والكتابة على <span class="ltr">race</span>. الفرق بتقدر تلعب، بس اللوحة والألوان والعقوبات ما رح يشتغلوا.</p>':''}${LV.conn==='off'?'<p class="mats">ما في اتصال بقاعدة البيانات. تأكدوا من الإنترنت. الفرق بتكمّل تلعب عادي، واللوحة بتتحدّث لما يرجع الاتصال.</p>':''}</div>`;
  {const ce=ts.map(t=>t.ce).find(Boolean),ended=ts.filter(t=>t.en&&!t.fi).length;
-  if(ts.some(t=>t.st)||ce)h+=ce?`<div class="card endc"><b style="font-size:18px">🏁 اللعبة منتهية ${ce.m==='now'?'(وقّفت عند الكل بنفس اللحظة)':'(كل فريق بيوقف بعد المهمة اللي فيها)'}</b><p class="mats" style="margin:6px 0">${ended} من ${ts.filter(t=>t.st&&!t.fi).length} فرق وقّفوا.</p><button class="btn ghost" data-endx>↩️ إلغاء الإنهاء، كمّلوا اللعب</button></div>`:`<div class="card"><button class="btn" data-endg style="background:var(--r)">🏁 إنهاء اللعبة</button></div>`;}
+  if(ts.some(t=>t.st)||ce)h+=ce?`<div class="card endc"><b style="font-size:18px">🏁 اللعبة منتهية ${ce.m==='now'?'(وقّفت عند الكل بنفس اللحظة)':'(كل فريق بيوقف بعد المهمة اللي فيها)'}</b><p class="mats" style="margin:6px 0">${ended} من ${ts.filter(t=>t.st&&!t.fi).length} فرق وقّفوا.</p><button class="btn ghost" data-endx>▶️ رجّع اللعبة (الوقت الواقف ما بينحسب)</button></div>`:`<div class="card"><button class="btn" data-endg style="background:var(--r)">🏁 إنهاء اللعبة</button></div>`;}
  {const vc=vtTally(ts.map(t=>({id:t.id,vt:t.vt}))),vn=ts.filter(t=>t.vt).length;if(vn){const mx=Math.max(...Object.values(vc),0);h+=`<div class="card"><b style="font-size:18px">🗳️ التصويت (${vn} من ${ts.length} صوّتوا)</b>${ts.filter(t=>vc[t.id]).sort((a,b)=>vc[b.id]-vc[a.id]).map(t=>`<div class="vrow"><span class="dot" style="background:${t.c||'transparent'}"></span><span style="flex:1">${esc(t.n)}</span><b>${vc[t.id]} ${vc[t.id]===mx?'⛔':''}</b></div>`).join('')}<p class="mats" style="margin:6px 0 0">⛔ = رح يستنّوا ${VOTE.secs/60} دقائق بعد ${LEGS.find(l=>l.id===VOTE.yieldAfter).name}. الفرق اللي ما صوّتت لسّا ممكن تغيّر النتيجة.</p></div>`}}
  if(!all.length)h+=`<div class="card"><p style="margin:0">لسّا ما في فرق. أول ما فريق يكتب اسمه أو يختار لون على جواله، بيظهر هون.</p></div>`;
  else h+=`<div class="card" style="padding-top:6px">${all.map((t,i)=>{
@@ -945,7 +953,7 @@ function legTimes(id){
 function bindLive(){
  app.querySelectorAll('[data-le]').forEach(b=>b.onclick=()=>editTeam(b.dataset.le));
  app.querySelectorAll('[data-lt2]').forEach(b=>b.onclick=()=>legTimes(b.dataset.lt2));
- {const eg=app.querySelector('[data-endg]');if(eg)eg.onclick=endGameDlg;const ex=app.querySelector('[data-endx]');if(ex)ex.onclick=()=>{if(!ex.dataset.sure){ex.dataset.sure=1;ex.textContent='متأكد؟ الفرق رح ترجع تلعب';return}setEnd(null)}}
+ {const eg=app.querySelector('[data-endg]');if(eg)eg.onclick=endGameDlg;const ex=app.querySelector('[data-endx]');if(ex)ex.onclick=()=>{if(!ex.dataset.sure){ex.dataset.sure=1;ex.textContent='متأكد؟ الفرق رح ترجع تلعب من محل ما وقفت';return}setEnd(null)}}
  app.querySelectorAll('[data-lx]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟';return}dropTeam(b.dataset.lx);lvSet('/teams/'+b.dataset.lx,null);lvSet('/ctl/'+b.dataset.lx,null);render()});
  const c=app.querySelector('[data-lclear]');if(c)c.onclick=()=>{if(!c.dataset.sure){c.dataset.sure=1;c.textContent='متأكد؟ رح تنمسح كل الفرق. اضغط كمان مرة';return}['teams','ctl'].forEach(p=>fetch(DB+'/'+p+'.json',{method:'DELETE'}).catch(()=>{}));LV.root={};render()};
 }
