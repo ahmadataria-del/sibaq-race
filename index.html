@@ -177,7 +177,7 @@ textarea{font:inherit;font-size:16px;width:100%;min-height:96px;border-radius:12
 .hlog{font-size:14px;color:var(--mute);margin:6px 0 0;padding-inline-start:18px}
 .sepline{border:0;border-top:2px dashed var(--line);margin:16px 0}
 .drule{background:#fff4f2;border-right:5px solid var(--r);border-radius:10px;padding:10px 12px;margin:10px 0 4px;font-size:14px;line-height:1.7}.badge.vt{background:#8a3fd1;color:#fff}.ballot{font-size:64px;line-height:1.2;margin:6px 0}
-.vlist{display:grid;gap:10px;margin:14px 0 6px}.vbtn{display:flex;align-items:center;gap:12px;font:inherit;font-size:20px;font-weight:900;padding:14px 16px;border-radius:14px;border:3px solid var(--ink);background:#fff;text-align:right;cursor:pointer}.vrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}.vrow .dot{width:14px;height:14px}.vbtn .dot{width:22px;height:22px;flex:none}
+.vlist{display:grid;gap:10px;margin:14px 0 6px}.vbtn{display:flex;align-items:center;gap:12px;font:inherit;font-size:20px;font-weight:900;padding:14px 16px;border-radius:14px;border:3px solid var(--ink);background:#fff;text-align:right;cursor:pointer}.endc{border:3px solid var(--r)}.vrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}.vrow .dot{width:14px;height:14px}.vbtn .dot{width:22px;height:22px;flex:none}
 .lnk{background:none;border:0;font:inherit;color:#8a3fd1;font-weight:900;text-decoration:underline;padding:0;cursor:pointer}
 .yieldc{background:#16130f radial-gradient(circle at 50% 38%,#4a0d0a 0,#16130f 70%);color:#fff;text-align:center;overflow:hidden;border-color:#16130f}
 .ytape{height:16px;margin:-18px -18px 14px;background:repeating-linear-gradient(-45deg,#ffd400 0 14px,#16130f 14px 28px);background-size:39.6px 39.6px;animation:tape .9s linear infinite}.ytape.b{margin:16px -18px -18px;animation-direction:reverse}
@@ -280,7 +280,7 @@ body.printing #app{display:none}body.printing #print{display:block;background:#f
 
 <script>
 {
-const DB=(window.RACE_DB||'https://election-7b862-default-rtdb.europe-west1.firebasedatabase.app/race'),VER='2026.12.28b';
+const DB=(window.RACE_DB||'https://election-7b862-default-rtdb.europe-west1.firebasedatabase.app/race'),VER='2026.12.28d';
 const CFG={START:'5050',HOST:'2580',EXPRESS:'7319',HINT:3,SKIP:10,FINAL:['لفينا العالم','لفينا عالم','العالم لفينا']};
 const AR='ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
 const abcHTML=()=>`<div class="abc">${[...AR].map((c,i)=>`<div><b>${c}</b><small>${i+1}</small></div>`).join('')}</div>`;
@@ -382,7 +382,7 @@ STEPS.push({t:'finish',L:LEGS[LEGS.length-1]});
 const KEY='amazing_race_v1',HKEY='amazing_race_host_v1';
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))||null}catch(e){return null}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const fresh=()=>({vote:'',voteN:'',yld:null,sw:{},dbl:{},dsel:null,lg:{},seen:{},mode:null,tid:'',stepAt:0,ca:0,hp:0,crev:0,mh:{},team:{name:'',color:'',members:[]},step:0,started:0,finished:0,pen:0,hints:{},detour:{},rb:{},express:false,fails:0,lock:0,letters:[]});
+const fresh=()=>({ended:null,endAfter:0,vote:'',voteN:'',yld:null,sw:{},dbl:{},dsel:null,lg:{},seen:{},mode:null,tid:'',stepAt:0,ca:0,hp:0,crev:0,mh:{},team:{name:'',color:'',members:[]},step:0,started:0,finished:0,pen:0,hints:{},detour:{},rb:{},express:false,fails:0,lock:0,letters:[]});
 let S=Object.assign(fresh(),load(KEY)||{});
 let H=Object.assign({teams:5,checks:{},start:0,race:[]},load(HKEY)||{});
 let hostTab='live',hostReturn=false,modal=null,showHint=false;
@@ -391,7 +391,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const norm=s=>String(s).trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[ً-ٟـ\s]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();
 const match=(v,codes)=>codes.some(c=>norm(c)===norm(v));
 const fmt=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(x)}`:`${p(m)}:${p(x)}`};
-const clockTxt=()=>S.started?fmt((S.finished||Date.now())-S.started):'00:00';
+const clockTxt=()=>S.started?fmt((S.finished||(S.ended&&S.ended.at)||Date.now())-S.started):'00:00';
 const legIndex=L=>LEGS.indexOf(L);
 const $=id=>document.getElementById(id);
 const app=$('app');
@@ -493,12 +493,19 @@ function renderIntro(st){
  jingle(k);
 }
 
+function renderEnded(){
+ const st=STEPS[S.step],L=st.L||LEGS[0],li=legIndex(L),done=li+(POSTLEG.has(st.t)?1:0);
+ document.body.dataset.scene='';
+ app.innerHTML=`${topBar()}<div class="wrap"><div class="card" style="text-align:center"><span class="badge k">انتهت اللعبة</span><div class="ballot">🏁</div><p class="riddle" style="margin:0">المضيف أنهى السباق!</p><p>وقّفت الساعة. خلّصتوا <b>${done}</b> من ${LEGS.length} محطات، وآخر محطة وصلتولها: <b>${L.flag} ${L.name}</b>.</p><p class="mats" style="margin:0">وقتكم</p><div class="big ltr" style="display:block">${clockTxt()}</div>${tp()?`<p class="mats">+ ${tp()} دقائق عقوبات</p>`:''}<p class="teaser">ارجعوا هلّق لخط النهاية عند المضيف.</p></div></div>`;
+ const pp=$("pp");if(pp)pp.onclick=passport;
+}
 function render(){
  document.body.dataset.scene='';
  if(modal)return;
  if(S.mode==='host')return renderHost();
  if(S.mode!=='team')return renderSetup();
  const st=STEPS[S.step];
+ if(S.ended&&!S.finished)return renderEnded();
  if(INTRO[st.t]&&!(S.seen||{})[S.step])return renderIntro(st);
  let h=header();
  if(st.t==='start'){
@@ -597,7 +604,7 @@ function advance(){
  if(st.t==='route')S.letters.push(st.L.letter);
  if(st.t==='start')S.started=Date.now();
  if(st.t==='final')S.finished=Date.now();
- S.step=Math.min(S.step+1,STEPS.length-1);S.dsel=null;S.stepAt=Date.now();S.lg=S.lg||{};S.lg[S.step]=S.stepAt;S.g=null;S.fails=0;S.lock=0;showHint=false;save();render();window.scrollTo(0,0);
+ S.step=Math.min(S.step+1,STEPS.length-1);if(S.endAfter&&!S.ended&&!S.finished&&S.started)S.ended={at:Date.now()};S.dsel=null;S.stepAt=Date.now();S.lg=S.lg||{};S.lg[S.step]=S.stepAt;S.g=null;S.fails=0;S.lock=0;showHint=false;save();render();window.scrollTo(0,0);
 }
 function currentCodes(){
  const st=STEPS[S.step];
@@ -659,7 +666,7 @@ const SY={last:'',busy:false,timer:0,ok:null,at:0};
 const okColor=c=>/^#[0-9a-f]{6}$/i.test(c||'');
 function teamDoc(){
  const t=S.team;
- return{n:String(t.name||'').slice(0,24),c:okColor(t.color)?t.color:'',ca:S.ca||0,m:t.members.slice(0,8).map(x=>String(x).slice(0,16)),k:S.mode==='team'?1:0,s:S.step,sa:S.stepAt||0,st:S.started||0,fi:S.finished||0,p:S.pen||0,hp:S.hp||0,h:Object.keys(S.hints||{}).length,x:!!S.express,d:S.detour||{},r:S.rb||{},lg:S.lg||{},hk:Object.keys(S.hints||{}),mh:S.mh||{},snd:S.snd||'',db:S.dbl||{},ds:S.dsel||'',w:S.sw||{},vt:S.vote||'',yl:S.yld?(S.yld.hit?S.yld.until:-1):0,v:5};
+ return{n:String(t.name||'').slice(0,24),c:okColor(t.color)?t.color:'',ca:S.ca||0,m:t.members.slice(0,8).map(x=>String(x).slice(0,16)),k:S.mode==='team'?1:0,s:S.step,sa:S.stepAt||0,st:S.started||0,fi:S.finished||0,p:S.pen||0,hp:S.hp||0,h:Object.keys(S.hints||{}).length,x:!!S.express,d:S.detour||{},r:S.rb||{},lg:S.lg||{},hk:Object.keys(S.hints||{}),mh:S.mh||{},snd:S.snd||'',db:S.dbl||{},ds:S.dsel||'',w:S.sw||{},en:S.ended?S.ended.at:0,ea:S.endAfter?1:0,vt:S.vote||'',yl:S.yld?(S.yld.hit?S.yld.until:-1):0,v:5};
 }
 function syncTeam(force){
  if(!S.tid||S.mode==='host'||(S.mode!=='team'&&!S.team.name&&!S.team.color))return;
@@ -707,6 +714,12 @@ function applyCtl(c){
   if(okColor(c.c)&&c.c!==t.color){t.color=c.c;S.ca=rev;hd=true}
   if(Array.isArray(c.m)&&c.m.length&&c.m.join('\n')!==t.members.join('\n')){t.members=c.m.map(x=>String(x).slice(0,16)).slice(0,8);hd=true}
   if(hd)tm.push('المضيف عدّل بيانات فريقكم')}
+ const E=(c.end&&typeof c.end==='object')?c.end:null;
+ if(S.started&&!S.finished){
+  if(E&&E.m==='now'&&!S.ended){S.ended={at:Math.min(Date.now(),num(E.at)||Date.now())};S.endAfter=0;save();syncTeam(true);if(modal){modal.remove();modal=null}render();return}
+  if(E&&E.m==='after'&&!S.ended&&!S.endAfter){S.endAfter=1;ch=true;tm.push('🏁 المضيف بينهي اللعبة! خلّصوا المهمة اللي إنتو فيها، وبعدها بتوقفوا.')}
+  if(!E&&(S.ended||S.endAfter)){S.ended=null;S.endAfter=0;save();syncTeam(true);toast('المضيف لغى إنهاء اللعبة. كمّلوا!');render();return}
+ }
  if(tm.length)toast(tm.join('<br>'));
  if(!ch)return;
  save();syncTeam(true);
@@ -747,7 +760,7 @@ function restoreList(){
 }
 function applyRestore(t){
  const old=S.tid,snd=S.snd;
- S=Object.assign(fresh(),{mode:'team',tid:t.id,team:{name:String(t.n||''),color:okColor(t.c)?t.c:'',members:Array.isArray(t.m)?t.m.map(String):[]},ca:num(t.ca),step:Math.min(num(t.s),STEPS.length-1),stepAt:num(t.sa)||Date.now(),started:num(t.st),finished:num(t.fi),pen:num(t.p),hp:num(t.hp),express:!!t.x,detour:(t.d&&typeof t.d==='object')?t.d:{},rb:(t.r&&typeof t.r==='object')?t.r:{},lg:(t.lg&&typeof t.lg==='object')?t.lg:{},vote:String(t.vt||''),yld:num(t.yl)>0?{hit:1,until:num(t.yl)}:num(t.yl)===-1?{hit:0}:null,sw:(t.w&&typeof t.w==='object')?t.w:{},dbl:(t.db&&typeof t.db==='object')?t.db:{},mh:(t.mh&&typeof t.mh==='object')?t.mh:{},snd:snd||String(t.snd||'')});
+ S=Object.assign(fresh(),{mode:'team',tid:t.id,team:{name:String(t.n||''),color:okColor(t.c)?t.c:'',members:Array.isArray(t.m)?t.m.map(String):[]},ca:num(t.ca),step:Math.min(num(t.s),STEPS.length-1),stepAt:num(t.sa)||Date.now(),started:num(t.st),finished:num(t.fi),pen:num(t.p),hp:num(t.hp),express:!!t.x,detour:(t.d&&typeof t.d==='object')?t.d:{},rb:(t.r&&typeof t.r==='object')?t.r:{},lg:(t.lg&&typeof t.lg==='object')?t.lg:{},ended:num(t.en)?{at:num(t.en)}:null,endAfter:num(t.ea)?1:0,vote:String(t.vt||''),yld:num(t.yl)>0?{hit:1,until:num(t.yl)}:num(t.yl)===-1?{hit:0}:null,sw:(t.w&&typeof t.w==='object')?t.w:{},dbl:(t.db&&typeof t.db==='object')?t.db:{},mh:(t.mh&&typeof t.mh==='object')?t.mh:{},snd:snd||String(t.snd||'')});
  (Array.isArray(t.hk)?t.hk:[]).forEach(k=>S.hints[k]=1);
  STEPS.forEach((x,i)=>{if(x.t==='route'&&i<S.step)S.letters.push(x.L.letter);if(i<=S.step)S.seen[i]=1});
  if(old&&old!==t.id)dropTeam(old);
@@ -787,13 +800,18 @@ function lvTeams(){
  const T=(LV.root&&LV.root.teams)||{};
  return Object.keys(T).map(id=>{const t=T[id]||{},c=lvCtl(id);
   const s=Math.min(Math.max(0,Math.floor(num(t.s))),STEPS.length-1);
-  return{id,n:String(t.n||'بدون اسم'),c:okColor(t.c)?t.c:'',m:Array.isArray(t.m)?t.m.map(String):[],k:t.k==null?1:+t.k,s,sa:num(t.sa),st:num(t.st),fi:num(t.fi),p:num(t.p),hp:num(c.hp),h:num(t.h),x:!!t.x,d:(t.d&&typeof t.d==='object')?t.d:{},r:(t.r&&typeof t.r==='object')?t.r:{},lg:(t.lg&&typeof t.lg==='object')?t.lg:{},snd:String(t.snd||''),db:(t.db&&typeof t.db==='object')?t.db:{},ds:String(t.ds||''),w:(t.w&&typeof t.w==='object')?t.w:{},vt:String(t.vt||''),yl:num(t.yl),u:num(t.u)}});
+  return{id,n:String(t.n||'بدون اسم'),c:okColor(t.c)?t.c:'',m:Array.isArray(t.m)?t.m.map(String):[],k:t.k==null?1:+t.k,s,sa:num(t.sa),st:num(t.st),fi:num(t.fi),p:num(t.p),hp:num(c.hp),h:num(t.h),x:!!t.x,d:(t.d&&typeof t.d==='object')?t.d:{},r:(t.r&&typeof t.r==='object')?t.r:{},lg:(t.lg&&typeof t.lg==='object')?t.lg:{},snd:String(t.snd||''),db:(t.db&&typeof t.db==='object')?t.db:{},ds:String(t.ds||''),w:(t.w&&typeof t.w==='object')?t.w:{},vt:String(t.vt||''),yl:num(t.yl),en:num(t.en),ea:num(t.ea),ce:(c.end&&typeof c.end==='object')?c.end:null,u:num(t.u)}});
 }
 function lvRank(ts){
  const tot=t=>t.fi-t.st+(t.p+t.hp)*60000;
  return ts.slice().sort((a,b)=>{if(a.k!==b.k)return b.k-a.k;const af=a.fi&&a.st,bf=b.fi&&b.st;if(af&&bf)return tot(a)-tot(b);if(af)return -1;if(bf)return 1;return b.s-a.s||a.sa-b.sa});
 }
 function lvNow(t){
+ if(t.k&&t.en&&!t.fi){const Ls=STEPS[t.s].L;return{w:'🏁 وقّفوا · '+fmt(t.en-t.st),where:Ls?'آخر محطة: '+Ls.flag+' '+Ls.name:''}}
+ if(t.k&&t.ea&&!t.en&&!t.fi){const r=lvNow0(t);return{w:'⏭ بيخلّصوا آخر مهمة · '+r.w,where:r.where}}
+ return lvNow0(t);
+}
+function lvNow0(t){
  if(!t.k)return{w:'لسّا بيسجّلوا',where:t.c?'اختاروا لون، وبيكتبوا الأسماء':'بيختاروا اسم ولون'};
  const st=STEPS[t.s],L=st.L,T=L&&L.task,p=L?`${L.flag} ${L.name} · `:'';
  if(st.t==='start')return{w:'على خط الانطلاق',where:'بيستنّوا رمز الانطلاق'};
@@ -811,6 +829,19 @@ function lvNow(t){
  return{w:'🏁 خلّصوا السباق!',where:'لازم يوصلوا خط النهاية'};
 }
 const ago=ms=>{const m=Math.floor(Math.max(0,ms)/60000);return m<1?'هلّق':m<60?`قبل ${m} د`:`قبل ${Math.floor(m/60)} س`};
+function setEnd(v){
+ const ids=lvTeams().filter(t=>t.k).map(t=>t.id);
+ Promise.all(ids.map(id=>dbw('/ctl/'+encodeURIComponent(id),'PATCH',{end:v}).then(()=>lvSet('/ctl/'+id+'/end',v)).catch(()=>{}))).then(()=>{toast(v?(v.m==='now'?'🏁 وقّفنا اللعبة عند كل الفرق. الهواتف بتتحدّث خلال 5 ثواني.':'🏁 كل فريق رح يوقف بعد ما يخلّص المهمة اللي فيها.'):'↩️ لغينا الإنهاء. الفرق بترجع تلعب.');if(S.mode==='host')render()});
+}
+function endGameDlg(){
+ modal=document.createElement('div');modal.className='modal';
+ modal.innerHTML=`<div class="card"><h3 style="margin:0 0 6px;font-size:22px">🏁 إنهاء اللعبة</h3><p style="margin:0 0 10px">كيف بدك توقّف؟</p><button class="btn" id="e1" style="background:var(--r)">⏹ هلّق، عند الكل بنفس اللحظة</button><p class="mats" style="margin:4px 0 12px">الساعة بتوقف عند كل الفرق فوراً، والترتيب حسب مين وصل أبعد.</p><button class="btn" id="e2" style="background:#16130f;color:#ffd400">⏭ بعد ما كل فريق يخلّص المهمة اللي فيها</button><p class="mats" style="margin:4px 0 12px">كل فريق بيكمّل المهمة الحالية، وأول ما يعدّيها بيوقف.</p><button class="btn ghost" id="e0">إلغاء</button></div>`;
+ document.body.appendChild(modal);
+ const close=()=>{modal.remove();modal=null;render()};
+ modal.querySelector('#e1').onclick=()=>{modal.remove();modal=null;setEnd({m:'now',at:Date.now()})};
+ modal.querySelector('#e2').onclick=()=>{modal.remove();modal=null;setEnd({m:'after',at:Date.now()})};
+ modal.querySelector('#e0').onclick=close;modal.onclick=e=>{if(e.target===modal)close()};
+}
 function liveHTML(){
  const all=lvRank(lvTeams()),ts=all.filter(t=>t.k),reg=all.filter(t=>!t.k),fin=ts.filter(t=>t.fi&&t.st).length,run=ts.filter(t=>t.st&&!t.fi).length;
  const cs=LV.conn==='on'?['on','● متصل · مباشر']:LV.conn==='off'?['off','⚠️ مش متصل']:LV.conn==='deny'?['off','⛔ Firebase رافض']:['','جاري الاتصال…'];
@@ -818,12 +849,14 @@ function liveHTML(){
  <div class="lsum"><div><b>${ts.length}</b><small>فرق جاهزة</small></div><div><b>${run}</b><small>بالسباق</small></div><div><b>${fin}</b><small>خلّصوا</small></div></div>
  ${reg.length?`<p class="mats" style="margin:8px 0 0">في كمان <b>${reg.length}</b> بيسجّلوا هلّق.</p>`:''}
  ${LV.conn==='deny'?'<p class="mats" style="color:var(--r)">قاعدة البيانات (Firebase) رافضة القراءة. لازم قواعد الحماية تسمح بالقراءة والكتابة على <span class="ltr">race</span>. الفرق بتقدر تلعب، بس اللوحة والألوان والعقوبات ما رح يشتغلوا.</p>':''}${LV.conn==='off'?'<p class="mats">ما في اتصال بقاعدة البيانات. تأكدوا من الإنترنت. الفرق بتكمّل تلعب عادي، واللوحة بتتحدّث لما يرجع الاتصال.</p>':''}</div>`;
+ {const ce=ts.map(t=>t.ce).find(Boolean),ended=ts.filter(t=>t.en&&!t.fi).length;
+  if(ts.some(t=>t.st)||ce)h+=ce?`<div class="card endc"><b style="font-size:18px">🏁 اللعبة منتهية ${ce.m==='now'?'(وقّفت عند الكل بنفس اللحظة)':'(كل فريق بيوقف بعد المهمة اللي فيها)'}</b><p class="mats" style="margin:6px 0">${ended} من ${ts.filter(t=>t.st&&!t.fi).length} فرق وقّفوا.</p><button class="btn ghost" data-endx>↩️ إلغاء الإنهاء، كمّلوا اللعب</button></div>`:`<div class="card"><button class="btn" data-endg style="background:var(--r)">🏁 إنهاء اللعبة</button></div>`;}
  {const vc=vtTally(ts.map(t=>({id:t.id,vt:t.vt}))),vn=ts.filter(t=>t.vt).length;if(vn){const mx=Math.max(...Object.values(vc),0);h+=`<div class="card"><b style="font-size:18px">🗳️ التصويت (${vn} من ${ts.length} صوّتوا)</b>${ts.filter(t=>vc[t.id]).sort((a,b)=>vc[b.id]-vc[a.id]).map(t=>`<div class="vrow"><span class="dot" style="background:${t.c||'transparent'}"></span><span style="flex:1">${esc(t.n)}</span><b>${vc[t.id]} ${vc[t.id]===mx?'⛔':''}</b></div>`).join('')}<p class="mats" style="margin:6px 0 0">⛔ = رح يستنّوا ${VOTE.secs/60} دقائق بعد ${LEGS.find(l=>l.id===VOTE.yieldAfter).name}. الفرق اللي ما صوّتت لسّا ممكن تغيّر النتيجة.</p></div>`}}
  if(!all.length)h+=`<div class="card"><p style="margin:0">لسّا ما في فرق. أول ما فريق يكتب اسمه أو يختار لون على جواله، بيظهر هون.</p></div>`;
  else h+=`<div class="card" style="padding-top:6px">${all.map((t,i)=>{
   const st=STEPS[t.s],done=t.k&&st.L?legIndex(st.L)+(POSTLEG.has(st.t)?1:0):0,nw=lvNow(t),isF=t.k&&t.fi&&t.st,stale=Date.now()-t.u>180000&&!isF,tot=t.p+t.hp;
-  const onStep=t.k&&t.sa&&!isF&&st.t!=='start'?Date.now()-t.sa:0;
-  return `<div class="tm ${isF?'fin':''} ${t.k?'':'reg'}"><div class="h" ${t.k&&t.st?`data-lt2="${esc(t.id)}" role="button" style="cursor:pointer"`:''}><span class="pos">${t.k&&(isF||t.st)?i+1:'–'}</span><span class="dot" style="background:${t.c||'transparent'};color:var(--ink)"></span><span class="nm">${esc(t.n)}<small>${t.m.length?t.m.map(esc).join(' · '):'بدون أعضاء لسّا'}</small></span><span class="tc ltr" data-lt="${t.st}" data-lf="${t.fi}">${t.st?fmt((t.fi||Date.now())-t.st):'--:--'}</span></div>
+  const onStep=t.k&&t.sa&&!isF&&!t.en&&st.t!=='start'?Date.now()-t.sa:0;
+  return `<div class="tm ${isF?'fin':''} ${t.k?'':'reg'}"><div class="h" ${t.k&&t.st?`data-lt2="${esc(t.id)}" role="button" style="cursor:pointer"`:''}><span class="pos">${t.k&&(isF||t.st)?i+1:'–'}</span><span class="dot" style="background:${t.c||'transparent'};color:var(--ink)"></span><span class="nm">${esc(t.n)}<small>${t.m.length?t.m.map(esc).join(' · '):'بدون أعضاء لسّا'}</small></span><span class="tc ltr" data-lt="${t.st}" data-lf="${t.fi||t.en}">${t.st?fmt((t.fi||t.en||Date.now())-t.st):'--:--'}</span></div>
   ${t.k?`<div class="prog">${LEGS.map((_,k)=>`<i class="${k<done?'on':''}"></i>`).join('')}</div>`:''}
   <div class="now"><b>${esc(nw.w)}</b>${isF?`<div>الوقت النهائي مع العقوبات: <b class="ltr">${fmt(t.fi-t.st+tot*60000)}</b></div>`:`<div class="w">${esc(nw.where)}</div>`}</div>
   <div class="meta">${onStep?`<span class="${onStep>900000?'warn':''}">على هالمهمة: <span class="ltr" data-ls="${t.sa}">${fmt(onStep)}</span>${onStep>900000?' · يمكن بدهم مساعدة':''}</span>`:''}${t.k?`<span>عقوبات: <b class="ltr">${tot}</b> د${t.hp?` (منها <b class="ltr">${t.hp}</b> منك)`:''}</span><span>تلميحات: <b>${t.h}</b></span>${t.snd==='no'?'<span class="warn">🔇 الصوت ما اشتغل</span>':t.snd==='ok'?'':'<span>🔈 الصوت ما انفحص</span>'}`:''}<span class="${stale?'warn':''}">آخر تحديث: ${ago(Date.now()-t.u)}${stale?' (الجوال مسكّر أو بلا إنترنت)':''}</span></div>
@@ -912,6 +945,7 @@ function legTimes(id){
 function bindLive(){
  app.querySelectorAll('[data-le]').forEach(b=>b.onclick=()=>editTeam(b.dataset.le));
  app.querySelectorAll('[data-lt2]').forEach(b=>b.onclick=()=>legTimes(b.dataset.lt2));
+ {const eg=app.querySelector('[data-endg]');if(eg)eg.onclick=endGameDlg;const ex=app.querySelector('[data-endx]');if(ex)ex.onclick=()=>{if(!ex.dataset.sure){ex.dataset.sure=1;ex.textContent='متأكد؟ الفرق رح ترجع تلعب';return}setEnd(null)}}
  app.querySelectorAll('[data-lx]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟';return}dropTeam(b.dataset.lx);lvSet('/teams/'+b.dataset.lx,null);lvSet('/ctl/'+b.dataset.lx,null);render()});
  const c=app.querySelector('[data-lclear]');if(c)c.onclick=()=>{if(!c.dataset.sure){c.dataset.sure=1;c.textContent='متأكد؟ رح تنمسح كل الفرق. اضغط كمان مرة';return}['teams','ctl'].forEach(p=>fetch(DB+'/'+p+'.json',{method:'DELETE'}).catch(()=>{}));LV.root={};render()};
 }
