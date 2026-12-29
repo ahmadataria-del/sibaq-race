@@ -194,7 +194,7 @@ textarea{font:inherit;font-size:16px;width:100%;min-height:96px;border-radius:12
 body[data-scene=vote]{background:#22003a radial-gradient(circle at 50% 28%,#8a3fd1 0,#22003a 62%);color:#fff}
 body[data-scene=yield]{background:#3a0000 radial-gradient(circle at 50% 28%,#d7261b 0,#3a0000 62%);color:#fff}
 .card3.c-vote .cin{background:#8a3fd1}.card3.c-yield .cin{background:#fff;color:#16130f}
-.badge.dbl{background:#f08c00;color:#16130f}.opt.done{opacity:.65;border-style:dashed}
+.silent{background:#fff4f2;border-right:5px solid var(--r);border-radius:10px;padding:8px 12px;margin:4px 0 8px;font-size:14px;line-height:1.6}.badge.dbl{background:#f08c00;color:#16130f}.opt.done{opacity:.65;border-style:dashed}
 .tmr{text-align:center;margin-top:10px}.tmr .big{margin:6px 0 10px}.tgo{background:var(--ok);font-size:24px;min-height:64px}.tend{background:var(--r);font-size:24px;min-height:64px}
 .mc .gv{background:var(--ink)!important;color:var(--y)}#print .half .mc .gv{background:#16130f!important;color:#ffd400}
 body[data-scene=double]{background:#3a2000 radial-gradient(circle at 50% 28%,#f08c00 0,#3a2000 62%);color:#fff}.card3.c-double .cin{background:#f08c00;color:#16130f}
@@ -280,7 +280,7 @@ body.printing #app{display:none}body.printing #print{display:block;background:#f
 
 <script>
 {
-const DB=(window.RACE_DB||'https://election-7b862-default-rtdb.europe-west1.firebasedatabase.app/race'),VER='2026.12.29a';
+const DB=(window.RACE_DB||'https://election-7b862-default-rtdb.europe-west1.firebasedatabase.app/race'),VER='2026.12.29b';
 const CFG={START:'5050',HOST:'2580',EXPRESS:'7319',HINT:3,SKIP:10,FINAL:['لفينا العالم','لفينا عالم','العالم لفينا']};
 const AR='ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
 const abcHTML=()=>`<div class="abc">${[...AR].map((c,i)=>`<div><b>${c}</b><small>${i+1}</small></div>`).join('')}</div>`;
@@ -435,7 +435,7 @@ function renderSetup(){
  <label>لون الفريق</label><div class="swatch" id="sw">${COLORS.map(c=>`<button data-c="${c}" class="${c===t.color?'on':''}" style="background:${c}" aria-label="لون"></button>`).join('')}</div><div class="mats" id="swm">الألوان المشطوبة أخذتها فرق ثانية.</div>
  <label for="mn">أعضاء الفريق</label><div class="codebox" style="margin-top:4px"><input id="mn" maxlength="16" placeholder="اسم اللاعب"><button id="addm">إضافة</button></div>
  <div class="chips">${t.members.map((m,i)=>`<span class="chip">${esc(m)}<button data-rm="${i}" aria-label="حذف">✕</button></span>`).join('')||'<span class="mats">أضيفوا لاعبين على الأقل.</span>'}</div>
- <label>فحص الصوت</label><button class="btn k" id="snd" style="margin-top:4px">🔊 شغّلوا صوت تجربة</button><div id="sndq">${sndHTML()}</div>
+ <label>فحص الصوت</label><div class="silent">🔕 أول إشي: <b>طفّوا الصامت (Silent)</b> وعلّوا الصوت للآخر. اللعبة فيها صفّارات وإعلانات وشيفرة موريس بتسمعوها.</div><button class="btn k" id="snd" style="margin-top:4px">🔊 شغّلوا صوت تجربة</button><div id="sndq">${sndHTML()}</div>
  <div style="margin-top:18px"><button class="btn" id="ready">جاهزين!</button></div><div class="msg bad" id="msg"></div></div>
  <div class="card"><b>قوانين سريعة</b><ul style="margin:6px 0;padding-inline-start:20px">
  <li><b>دليل الطريق:</b> لغز بيوصلكم لمكان بالبيت فيه ظرف. خذوا <u>بطاقة وحدة</u> وأدخلوا رمزها.</li>
@@ -1466,6 +1466,14 @@ function simonNext(){const g=S.g;
 window.raceScene=scene;window.raceSeeds=SEEDS;
 
 
+/* الشاشة ما تطفي طول ما اللعبة مفتوحة */
+let WL=null;
+async function keepAwake(){
+ try{if(!('wakeLock' in navigator)||document.visibilityState!=='visible'||WL)return;WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}catch(e){WL=null}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,keepAwake,{passive:true}));
+keepAwake();
 setInterval(()=>{if(modal)return;const c=$('clk');if(c)c.textContent=clockTxt();const lc=document.querySelector('#lclk b');if(lc)lc.textContent=legTxt();const hc=$('hclk');if(hc&&H.start)hc.textContent=fmt(Date.now()-H.start);liveTick();const yc=$('yldc');if(yc&&S.yld&&S.yld.until){const r=S.yld.until-Date.now();if(r<=0)render();else{yc.textContent=fmt(r);const ya=$('yarc');if(ya)ya.setAttribute('stroke-dashoffset',(2*Math.PI*96*(1-r/(VOTE.secs*1000))).toFixed(1))}}const lk=$('lk');if(lk){const r=Math.ceil((S.lock-Date.now())/1000);if(r<=0){S.lock=0;save();render()}else lk.textContent=r}tickGame()},250);
 if(S.g&&S.g.key==='simon'&&['show','input'].includes(S.g.phase)){S.g.phase='ready';S.g.seq=[]}
 if(S.g&&S.g.key==='morse'&&S.g.phase==='listen')S.g.plays=2;
