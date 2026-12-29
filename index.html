@@ -280,7 +280,7 @@ body.printing #app{display:none}body.printing #print{display:block;background:#f
 
 <script>
 {
-const DB=(window.RACE_DB||'https://election-7b862-default-rtdb.europe-west1.firebasedatabase.app/race'),VER='2026.12.29b';
+const DB=(window.RACE_DB||'https://election-7b862-default-rtdb.europe-west1.firebasedatabase.app/race'),VER='2026.12.29c';
 const CFG={START:'5050',HOST:'2580',EXPRESS:'7319',HINT:3,SKIP:10,FINAL:['لفينا العالم','لفينا عالم','العالم لفينا']};
 const AR='ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
 const abcHTML=()=>`<div class="abc">${[...AR].map((c,i)=>`<div><b>${c}</b><small>${i+1}</small></div>`).join('')}</div>`;
@@ -435,7 +435,7 @@ function renderSetup(){
  <label>لون الفريق</label><div class="swatch" id="sw">${COLORS.map(c=>`<button data-c="${c}" class="${c===t.color?'on':''}" style="background:${c}" aria-label="لون"></button>`).join('')}</div><div class="mats" id="swm">الألوان المشطوبة أخذتها فرق ثانية.</div>
  <label for="mn">أعضاء الفريق</label><div class="codebox" style="margin-top:4px"><input id="mn" maxlength="16" placeholder="اسم اللاعب"><button id="addm">إضافة</button></div>
  <div class="chips">${t.members.map((m,i)=>`<span class="chip">${esc(m)}<button data-rm="${i}" aria-label="حذف">✕</button></span>`).join('')||'<span class="mats">أضيفوا لاعبين على الأقل.</span>'}</div>
- <label>فحص الصوت</label><div class="silent">🔕 أول إشي: <b>طفّوا الصامت (Silent)</b> وعلّوا الصوت للآخر. اللعبة فيها صفّارات وإعلانات وشيفرة موريس بتسمعوها.</div><button class="btn k" id="snd" style="margin-top:4px">🔊 شغّلوا صوت تجربة</button><div id="sndq">${sndHTML()}</div>
+ <label>فحص الصوت</label><div class="silent">🔕 أول إشي: <b>طفّوا الصامت (Silent)</b> وعلّوا الصوت للآخر. رح تحتاجوا الصوت خلال اللعبة.</div><button class="btn k" id="snd" style="margin-top:4px">🔊 شغّلوا صوت تجربة</button><div id="sndq">${sndHTML()}</div>
  <div style="margin-top:18px"><button class="btn" id="ready">جاهزين!</button></div><div class="msg bad" id="msg"></div></div>
  <div class="card"><b>قوانين سريعة</b><ul style="margin:6px 0;padding-inline-start:20px">
  <li><b>دليل الطريق:</b> لغز بيوصلكم لمكان بالبيت فيه ظرف. خذوا <u>بطاقة وحدة</u> وأدخلوا رمزها.</li>
