@@ -40,7 +40,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--r);outline-offs
 .top{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:10px;padding:8px 14px}
 .top .tn{font-weight:900;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dot{width:14px;height:14px;border-radius:50%;flex:none;border:2px solid currentColor}
-.clock{font-weight:900;font-size:20px;font-variant-numeric:tabular-nums}
+.clock{font-weight:900;font-size:20px;font-variant-numeric:tabular-nums;line-height:1.1}.clocks{display:flex;flex-direction:column;align-items:center;line-height:1}.lclock{display:flex;gap:4px;align-items:center;font-size:12px;color:#ffd400;opacity:.9;margin-top:2px}.lclock b{font-variant-numeric:tabular-nums;font-weight:700}
 .pen{font-size:13px;color:var(--y);white-space:nowrap}
 .top button{background:transparent;color:inherit;border:2px solid currentColor;min-height:40px;padding:4px 12px}
 .mark{width:34px;height:34px;flex:none;background:linear-gradient(135deg,var(--y) 50%,var(--r) 50%);border:2px solid var(--ink);border-radius:4px}
@@ -280,7 +280,7 @@ body.printing #app{display:none}body.printing #print{display:block;background:#f
 
 <script>
 {
-const DB=(window.RACE_DB||'https://election-7b862-default-rtdb.europe-west1.firebasedatabase.app/race'),VER='2026.12.28e';
+const DB=(window.RACE_DB||'https://election-7b862-default-rtdb.europe-west1.firebasedatabase.app/race'),VER='2026.12.29a';
 const CFG={START:'5050',HOST:'2580',EXPRESS:'7319',HINT:3,SKIP:10,FINAL:['لفينا العالم','لفينا عالم','العالم لفينا']};
 const AR='ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
 const abcHTML=()=>`<div class="abc">${[...AR].map((c,i)=>`<div><b>${c}</b><small>${i+1}</small></div>`).join('')}</div>`;
@@ -391,6 +391,17 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const norm=s=>String(s).trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[ً-ٟـ\s]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();
 const match=(v,codes)=>codes.some(c=>norm(c)===norm(v));
 const fmt=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(x)}`:`${p(m)}:${p(x)}`};
+/* ساعة المرحلة: من أول دليل الطريق لحد الختم */
+function legClock(){
+ if(!S.started||S.mode!=='team')return null;
+ const st=STEPS[S.step],L=st.L;if(!L)return null;
+ const ri=STEPS.findIndex(x=>x.t==='route'&&x.L===L),si=STEPS.findIndex((x,i)=>i>ri&&(x.t==='stamp'||x.t==='final')&&x.L===L);
+ const a=(S.lg||{})[ri]||(ri===1?S.started:0);if(!a)return null;
+ const isStamp=si>0&&STEPS[si].t==='stamp',doneAt=isStamp?(S.step>=si?(S.lg||{})[si]:0):(S.finished||0);
+ const end=doneAt||(S.ended&&S.ended.at)||Date.now();
+ return{L,ms:Math.max(0,end-a),done:!!doneAt||!!S.finished};
+}
+const legTxt=()=>{const c=legClock();return c?fmt(c.ms):''};
 const clockTxt=()=>S.started?fmt((S.finished||(S.ended&&S.ended.at)||Date.now())-S.started):'00:00';
 const legIndex=L=>LEGS.indexOf(L);
 const $=id=>document.getElementById(id);
@@ -406,7 +417,7 @@ function header(){
  return `${topBar()}
  <div class="wrap">${st.L?`<div class="leg"><span class="flag">${st.L.flag}</span><div><small>المرحلة ${legIndex(st.L)+1} من ${LEGS.length} · ${st.L.tag}</small><h2>${st.L.name}</h2></div></div><div class="prog">${LEGS.map((_,i)=>`<i class="${i<done?'on':''}"></i>`).join('')}</div>`:''}`;
 }
-function topBar(){return `<div class="top"><span class="dot" style="background:${esc(S.team.color||'#888')}"></span><span class="tn">${esc(S.team.name)}</span>${tp()?`<span class="pen"><span class="ltr">+${tp()}</span> د</span>`:''}<span class="clock ltr" id="clk">${clockTxt()}</span><button id="pp">الجواز</button></div>`}
+function topBar(){return `<div class="top"><span class="dot" style="background:${esc(S.team.color||'#888')}"></span><span class="tn">${esc(S.team.name)}</span>${tp()?`<span class="pen"><span class="ltr">+${tp()}</span> د</span>`:''}<span class="clocks"><span class="clock ltr" id="clk">${clockTxt()}</span>${(()=>{const c=legClock();return c?`<span class="lclock" id="lclk"><span>${c.L.flag}</span><b class="ltr">${fmt(c.ms)}</b>${c.done?' ✔':''}</span>`:''})()}</span><button id="pp">الجواز</button></div>`}
 function updHeader(){const el=document.querySelector('.top');if(!el||S.mode!=='team')return;el.outerHTML=topBar();const pp=$('pp');if(pp)pp.onclick=passport}
 function helpTools(o){
  let h='<div class="tools">';
@@ -1455,7 +1466,7 @@ function simonNext(){const g=S.g;
 window.raceScene=scene;window.raceSeeds=SEEDS;
 
 
-setInterval(()=>{if(modal)return;const c=$('clk');if(c)c.textContent=clockTxt();const hc=$('hclk');if(hc&&H.start)hc.textContent=fmt(Date.now()-H.start);liveTick();const yc=$('yldc');if(yc&&S.yld&&S.yld.until){const r=S.yld.until-Date.now();if(r<=0)render();else{yc.textContent=fmt(r);const ya=$('yarc');if(ya)ya.setAttribute('stroke-dashoffset',(2*Math.PI*96*(1-r/(VOTE.secs*1000))).toFixed(1))}}const lk=$('lk');if(lk){const r=Math.ceil((S.lock-Date.now())/1000);if(r<=0){S.lock=0;save();render()}else lk.textContent=r}tickGame()},250);
+setInterval(()=>{if(modal)return;const c=$('clk');if(c)c.textContent=clockTxt();const lc=document.querySelector('#lclk b');if(lc)lc.textContent=legTxt();const hc=$('hclk');if(hc&&H.start)hc.textContent=fmt(Date.now()-H.start);liveTick();const yc=$('yldc');if(yc&&S.yld&&S.yld.until){const r=S.yld.until-Date.now();if(r<=0)render();else{yc.textContent=fmt(r);const ya=$('yarc');if(ya)ya.setAttribute('stroke-dashoffset',(2*Math.PI*96*(1-r/(VOTE.secs*1000))).toFixed(1))}}const lk=$('lk');if(lk){const r=Math.ceil((S.lock-Date.now())/1000);if(r<=0){S.lock=0;save();render()}else lk.textContent=r}tickGame()},250);
 if(S.g&&S.g.key==='simon'&&['show','input'].includes(S.g.phase)){S.g.phase='ready';S.g.seq=[]}
 if(S.g&&S.g.key==='morse'&&S.g.phase==='listen')S.g.plays=2;
 if(location.hash==='#print')renderPrint(H.teams);else render();
