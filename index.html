@@ -194,7 +194,7 @@ textarea{font:inherit;font-size:16px;width:100%;min-height:96px;border-radius:12
 body[data-scene=vote]{background:#22003a radial-gradient(circle at 50% 28%,#8a3fd1 0,#22003a 62%);color:#fff}
 body[data-scene=yield]{background:#3a0000 radial-gradient(circle at 50% 28%,#d7261b 0,#3a0000 62%);color:#fff}
 .card3.c-vote .cin{background:#8a3fd1}.card3.c-yield .cin{background:#fff;color:#16130f}
-.silent{background:#fff4f2;border-right:5px solid var(--r);border-radius:10px;padding:8px 12px;margin:4px 0 8px;font-size:14px;line-height:1.6}.badge.dbl{background:#f08c00;color:#16130f}.opt.done{opacity:.65;border-style:dashed}
+.silent{background:#fff4f2;border-right:5px solid var(--r);border-radius:10px;padding:8px 12px;margin:4px 0 8px;font-size:14px;line-height:1.6}.dot{box-shadow:0 0 0 1.5px rgba(22,19,15,.55)}.badge.dbl{background:#f08c00;color:#16130f}.opt.done{opacity:.65;border-style:dashed}
 .tmr{text-align:center;margin-top:10px}.tmr .big{margin:6px 0 10px}.tgo{background:var(--ok);font-size:24px;min-height:64px}.tend{background:var(--r);font-size:24px;min-height:64px}
 .mc .gv{background:var(--ink)!important;color:var(--y)}#print .half .mc .gv{background:#16130f!important;color:#ffd400}
 body[data-scene=double]{background:#3a2000 radial-gradient(circle at 50% 28%,#f08c00 0,#3a2000 62%);color:#fff}.card3.c-double .cin{background:#f08c00;color:#16130f}
@@ -280,11 +280,11 @@ body.printing #app{display:none}body.printing #print{display:block;background:#f
 
 <script>
 {
-const DB=(window.RACE_DB||'https://election-7b862-default-rtdb.europe-west1.firebasedatabase.app/race'),VER='2026.12.29c';
+const DB=(window.RACE_DB||'https://election-7b862-default-rtdb.europe-west1.firebasedatabase.app/race'),VER='2026.12.29d';
 const CFG={START:'5050',HOST:'2580',EXPRESS:'7319',HINT:3,SKIP:10,FINAL:['لفينا العالم','لفينا عالم','العالم لفينا']};
 const AR='ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
 const abcHTML=()=>`<div class="abc">${[...AR].map((c,i)=>`<div><b>${c}</b><small>${i+1}</small></div>`).join('')}</div>`;
-const COLORS=['#e0251b','#1d6fe0','#1f8a4c','#8a3fd1','#f08c00','#e0379a','#00a3a3','#5b4636'];
+const COLORS=['#ff6b2c','#22b34a','#f2dc00','#ff2e93','#1e7bff'];
 const H2H={after:'gr',title:'برج الطابة',win:'4418',last:'9265',pen:5,
  where:'محطة المواجهة عند المضيف: طاولتين متقابلتين',
  blurb:'فريقين وجهاً لوجه، لاعب واحد من كل فريق. ابنوا هرم من 21 كاسة، وحطّوا طابة بينج بونج فوق الكاسة الأخيرة (رأس الهرم). بعدين رجّعوا كل الكاسات عمود واحد، كاسة جوّا كاسة، والطابة لازم تضل فوق طول الوقت.',
@@ -432,7 +432,7 @@ function renderSetup(){
  app.innerHTML=`<div class="wrap"><div class="hero"><div class="mark" style="margin:auto"></div><h1>السباق المذهل</h1><p>رحلة حول العالم بـ 8 محطات: ألغاز وتحويلات وحواجز ومواجهة… أول فريق بيوصل خط النهاية بيربح.</p></div>
  <div class="card"><span class="badge">فريق جديد</span>
  <label for="tn">اسم الفريق</label><input id="tn" maxlength="24" value="${esc(t.name)}" placeholder="مثلاً: النسور">
- <label>لون الفريق</label><div class="swatch" id="sw">${COLORS.map(c=>`<button data-c="${c}" class="${c===t.color?'on':''}" style="background:${c}" aria-label="لون"></button>`).join('')}</div><div class="mats" id="swm">الألوان المشطوبة أخذتها فرق ثانية.</div>
+ <label>لون الفريق</label><div class="swatch" id="sw">${COLORS.map(c=>`<button data-c="${c}" class="${c===t.color?'on':''}" style="background:${c}" aria-label="${COLOR_AR[c]||'لون'}"></button>`).join('')}</div><div class="mats" id="swm">الألوان المشطوبة أخذتها فرق ثانية.</div>
  <label for="mn">أعضاء الفريق</label><div class="codebox" style="margin-top:4px"><input id="mn" maxlength="16" placeholder="اسم اللاعب"><button id="addm">إضافة</button></div>
  <div class="chips">${t.members.map((m,i)=>`<span class="chip">${esc(m)}<button data-rm="${i}" aria-label="حذف">✕</button></span>`).join('')||'<span class="mats">أضيفوا لاعبين على الأقل.</span>'}</div>
  <label>فحص الصوت</label><div class="silent">🔕 أول إشي: <b>طفّوا الصامت (Silent)</b> وعلّوا الصوت للآخر. رح تحتاجوا الصوت خلال اللعبة.</div><button class="btn k" id="snd" style="margin-top:4px">🔊 شغّلوا صوت تجربة</button><div id="sndq">${sndHTML()}</div>
@@ -753,12 +753,12 @@ function toast(html){
 
 
 /* فحص الصوت */
-function sndHTML(){return S.snd==='ok'?'<p class="sndok">✅ الصوت شغّال على هالجوال.</p>':S.snd==='no'?'<div class="sndbad"><b>🔇 ما سمعتوا؟ جرّبوا هيك:</b><ul><li>شيلوا الجوال عن <b>الصامت</b> (بالآيفون: الزر اللي على جنب الجوال).</li><li>علّوا الصوت لآخر إشي.</li><li>شيلوا السماعات أو البلوتوث.</li><li>جرّبوا كمان مرة. وإذا ما زبط، احكوا مع المضيف يبدّل الجوال.</li></ul></div>':'<p class="mats">رح تسمعوا نغمة، وبعدها صوت موريس (نقطة وشحطة). في مراحل بالسباق ما بتنحلّ بدون صوت.</p>'}
+function sndHTML(){return S.snd==='ok'?'<p class="sndok">✅ الصوت شغّال على هالجوال.</p>':S.snd==='no'?'<div class="sndbad"><b>🔇 ما سمعتوا؟ جرّبوا هيك:</b><ul><li>شيلوا الجوال عن <b>الصامت</b> (بالآيفون: الزر اللي على جنب الجوال).</li><li>علّوا الصوت لآخر إشي.</li><li>شيلوا السماعات أو البلوتوث.</li><li>جرّبوا كمان مرة. وإذا ما زبط، احكوا مع المضيف يبدّل الجوال.</li></ul></div>':'<p class="mats">رح تسمعوا كم نغمة قصيرة. سمعتوها منيح؟</p>'}
 function bindSnd(){const y=$('sndy'),n=$('sndn');if(y)y.onclick=()=>{S.snd='ok';save();syncTeam(true);$('sndq').innerHTML=sndHTML()};if(n)n.onclick=()=>{S.snd='no';save();syncTeam(true);$('sndq').innerHTML=sndHTML()}}
 function soundTest(){
  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,200),i*170));
  setTimeout(()=>morseDemo('.-'),1000);
- $('sndq').innerHTML='<p class="gmsg">سمعتوا النغمة وصوت الموريس؟</p><div class="row"><button class="btn" id="sndy" style="background:var(--ok)">أيوه، سمعنا</button><button class="btn ghost" id="sndn">لا، ما سمعنا</button></div>';
+ $('sndq').innerHTML='<p class="gmsg">سمعتوا الصوت؟</p><div class="row"><button class="btn" id="sndy" style="background:var(--ok)">أيوه، سمعنا</button><button class="btn ghost" id="sndn">لا، ما سمعنا</button></div>';
  bindSnd();
 }
 
@@ -1156,7 +1156,7 @@ function bindGame(){
 
 
 /* لعبة الوقت: ابدأ / خلّصنا */
-const COLOR_AR={'#e0251b':'الأحمر','#1d6fe0':'الأزرق','#1f8a4c':'الأخضر','#8a3fd1':'البنفسجي','#f08c00':'البرتقاني','#e0379a':'الزهري','#00a3a3':'التركوازي','#5b4636':'البنّي'};
+const COLOR_AR={'#ff6b2c':'البرتقاني','#22b34a':'الأخضر','#f2dc00':'الأصفر','#ff2e93':'الزهري','#1e7bff':'الأزرق'};
 function curTimer(){const st=STEPS[S.step],T=st.L&&st.L.task;const o=T&&T.opts?T.opts.find(x=>x.k===S.dsel):null;return(o&&o.timer)||(T&&T.timer)||{secs:60,wait:10}}
 function say(t){try{if(!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';u.rate=.95;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 function toot(){beep(440,650)}
